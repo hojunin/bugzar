@@ -14,7 +14,6 @@ interface UseEpicSearchArgs {
   base: string;
   headers: Record<string, string>;
   oauth: boolean;
-  getToken: () => Promise<string | null>;
   authState: AuthState;
 }
 
@@ -35,7 +34,6 @@ export function useEpicSearch({
   base,
   headers,
   oauth,
-  getToken,
   authState,
 }: UseEpicSearchArgs): EpicSearch {
   // Prefill the epic: an explicit `defaultEpicKey` wins; otherwise reuse the epic
@@ -69,13 +67,13 @@ export function useEpicSearch({
     const timer = setTimeout(async () => {
       try {
         if (oauth) {
-          const token = await getToken();
           const cloudId = authState.kind === 'authenticated' ? authState.session.site.id : '';
-          if (!token || !cloudId) {
+          if (!cloudId) {
             setResults([]);
             return;
           }
-          setResults(await searchEpics({ base, headers }, token, cloudId, q));
+          // The proxy call self-authenticates (BFF cookie, or the header fallback).
+          setResults(await searchEpics({ base, headers }, cloudId, q));
         } else {
           const url = `${base}/jira/epics?q=${encodeURIComponent(q)}`;
           const res = await fetch(url, { headers });
@@ -90,7 +88,7 @@ export function useEpicSearch({
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [query, touched, base, headers, oauth, getToken, authState, projectPrefix]);
+  }, [query, touched, base, headers, oauth, authState, projectPrefix]);
 
   const onQueryChange = (value: string): void => {
     setTouched(true);

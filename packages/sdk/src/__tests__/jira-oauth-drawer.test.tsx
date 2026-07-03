@@ -20,8 +20,8 @@ const { atl } = vi.hoisted(() => ({
   atl: {
     loadSession: vi.fn(),
     connectAtlassian: vi.fn(),
-    getValidAccessToken: vi.fn(),
-    clearSession: vi.fn(),
+    checkConnected: vi.fn(),
+    logout: vi.fn(),
     publishIssue: vi.fn(),
     searchEpics: vi.fn(),
   },
@@ -30,8 +30,8 @@ vi.mock('../oauth/atlassian', () => atl);
 
 import { Bugzar } from '../Bugzar';
 
+// The client session holds no tokens — only the non-secret site + profile.
 const SESSION = {
-  tokens: { accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 1e6, scope: 's' },
   site: { id: 'cloud-1', url: 'https://acme.atlassian.net', name: 'acme' },
   profile: { accountId: 'acc', displayName: '홍길동', email: null, avatarUrl: null },
 };
@@ -56,7 +56,7 @@ const ASSET_URLS = {
 
 beforeEach(() => {
   atl.loadSession.mockReturnValue(null);
-  atl.getValidAccessToken.mockResolvedValue('tok');
+  atl.checkConnected.mockResolvedValue(true);
   atl.connectAtlassian.mockResolvedValue({ ok: true, session: SESSION });
   atl.publishIssue.mockResolvedValue({
     issueKey: 'BUGZAR-5',
@@ -152,12 +152,11 @@ describe('Jira OAuth drawer (clientId set)', () => {
 
     await waitFor(() => expect(screen.getByText('BUGZAR-5')).toBeTruthy());
     expect(atl.publishIssue).toHaveBeenCalledTimes(1);
-    const [, token, input] = atl.publishIssue.mock.calls[0] as [
+    // Proxy call self-authenticates now — signature is (target, input), no token.
+    const [, input] = atl.publishIssue.mock.calls[0] as [
       unknown,
-      string,
       { cloudId: string; projectKey: string; issueType: string; title: string; epicKey: string },
     ];
-    expect(token).toBe('tok');
     expect(input).toMatchObject({
       cloudId: 'cloud-1',
       projectKey: 'BUGZAR',

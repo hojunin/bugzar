@@ -1,14 +1,16 @@
-// React wrapper around the Atlassian OAuth core: tracks connection state, drives
-// the popup connect, and hands the drawer a fresh access token on demand.
+// React wrapper around the Atlassian BFF session: tracks connection state and
+// drives the popup connect. Tokens are never client-side — proxy calls
+// self-authenticate (cookie session, or the in-memory header fallback), so the
+// drawer no longer plumbs a token around.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Endpoint, resolveEndpoint } from '../upload';
 import {
   type AtlassianSession,
-  clearSession,
+  checkConnected,
   connectAtlassian,
-  getValidAccessToken,
   loadSession,
+  logout,
   type WorkerTarget,
 } from './atlassian';
 
@@ -23,8 +25,6 @@ export interface UseAtlassianAuth {
   error: string | null;
   connect: () => Promise<void>;
   disconnect: () => void;
-  /** A valid access token (refreshes if needed); null means re-auth required. */
-  getToken: () => Promise<string | null>;
 }
 
 export function useAtlassianAuth(
@@ -41,14 +41,27 @@ export function useAtlassianAuth(
     [endpoint],
   );
 
+  // On mount, trust the cached identity only if the server-side cookie session
+  // is still live (cookie mode). A header-fallback session doesn't survive a
+  // reload — its in-memory tokens are gone — so checkConnected correctly yields
+  // not-connected there too.
   useEffect(() => {
     mounted.current = true;
-    const session = loadSession();
-    setState(session ? { kind: 'authenticated', session } : { kind: 'not-connected' });
+    const cached = loadSession();
+    if (!cached || !target) {
+      setState({ kind: 'not-connected' });
+      return () => {
+        mounted.current = false;
+      };
+    }
+    void checkConnected(target).then((live) => {
+      if (!mounted.current) return;
+      setState(live ? { kind: 'authenticated', session: cached } : { kind: 'not-connected' });
+    });
     return () => {
       mounted.current = false;
     };
-  }, []);
+  }, [target]);
 
   const connect = useCallback(async () => {
     if (!target || !clientId || connecting) return;
@@ -62,20 +75,10 @@ export function useAtlassianAuth(
   }, [target, clientId, connecting]);
 
   const disconnect = useCallback(() => {
-    clearSession();
+    if (target) void logout(target);
     setError(null);
     setState({ kind: 'not-connected' });
-  }, []);
-
-  const getToken = useCallback(async () => {
-    if (!target) return null;
-    const token = await getValidAccessToken(target);
-    if (!token && mounted.current) {
-      clearSession();
-      setState({ kind: 'not-connected' });
-    }
-    return token;
   }, [target]);
 
-  return { state, connecting, error, connect, disconnect, getToken };
+  return { state, connecting, error, connect, disconnect };
 }

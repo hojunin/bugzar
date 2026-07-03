@@ -71,13 +71,12 @@ export function ReviewDrawer({
     disconnect,
     connecting,
     error: authError,
-    getToken,
   } = useAtlassianAuth(endpoint, clientId);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
 
-  const epic = useEpicSearch({ defaultEpicKey, base, headers, oauth, getToken, authState });
+  const epic = useEpicSearch({ defaultEpicKey, base, headers, oauth, authState });
   const ai = useAiPolish({
     mode,
     url,
@@ -96,7 +95,6 @@ export function ReviewDrawer({
     headers,
     mode,
     authState,
-    getToken,
     title,
     description,
     epicKey: epic.key,

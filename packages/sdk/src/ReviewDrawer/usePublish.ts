@@ -14,7 +14,6 @@ interface UsePublishArgs {
   headers: Record<string, string>;
   mode: Mode;
   authState: AuthState;
-  getToken: () => Promise<string | null>;
   title: string;
   description: string;
   epicKey: string;
@@ -37,7 +36,6 @@ export function usePublish({
   headers,
   mode,
   authState,
-  getToken,
   title,
   description,
   epicKey,
@@ -58,19 +56,21 @@ export function usePublish({
     try {
       if (oauth) {
         if (authState.kind !== 'authenticated') throw new Error('not connected');
-        const token = await getToken();
-        if (!token) throw new Error('no token');
         const { site } = authState.session;
-        const r = await publishIssue({ base, headers }, token, {
-          cloudId: site.id,
-          siteUrl: site.url,
-          projectKey: effectiveProjectKey,
-          title: title.trim(),
-          issueType: mode === 'design' ? 'Task' : 'Bug',
-          ...(description.trim() ? { description } : {}),
-          ...(descAdf ? { descriptionAdf: descAdf } : {}),
-          ...(epicKey ? { epicKey } : {}),
-        });
+        // The proxy call self-authenticates (BFF cookie, or the header fallback).
+        const r = await publishIssue(
+          { base, headers },
+          {
+            cloudId: site.id,
+            siteUrl: site.url,
+            projectKey: effectiveProjectKey,
+            title: title.trim(),
+            issueType: mode === 'design' ? 'Task' : 'Bug',
+            ...(description.trim() ? { description } : {}),
+            ...(descAdf ? { descriptionAdf: descAdf } : {}),
+            ...(epicKey ? { epicKey } : {}),
+          },
+        );
         const result: PublishResult = {
           issueKey: r.issueKey,
           issueUrl: r.issueUrl,
@@ -121,7 +121,6 @@ export function usePublish({
     oauth,
     mode,
     authState,
-    getToken,
     getDescAdf,
   ]);
 
