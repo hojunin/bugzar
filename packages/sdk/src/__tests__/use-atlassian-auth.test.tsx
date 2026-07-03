@@ -5,8 +5,8 @@ const { mocks } = vi.hoisted(() => ({
   mocks: {
     loadSession: vi.fn(),
     connectAtlassian: vi.fn(),
-    getValidAccessToken: vi.fn(),
-    clearSession: vi.fn(),
+    checkConnected: vi.fn(),
+    logout: vi.fn(),
   },
 }));
 
@@ -14,8 +14,8 @@ vi.mock('../oauth/atlassian', () => mocks);
 
 import { useAtlassianAuth } from '../oauth/use-atlassian-auth';
 
+// The client session holds NO tokens — only the non-secret site + profile.
 const SESSION = {
-  tokens: { accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 1e6, scope: 's' },
   site: { id: 'cloud-1', url: 'https://acme.atlassian.net', name: 'acme' },
   profile: { accountId: 'acc', displayName: '홍길동', email: null, avatarUrl: null },
 };
@@ -44,20 +44,30 @@ afterEach(() => {
 });
 
 describe('useAtlassianAuth', () => {
-  it('starts not-connected when there is no stored session', () => {
+  it('starts not-connected when there is no cached session', () => {
     mocks.loadSession.mockReturnValue(null);
     render(<Harness />);
     expect(screen.getByTestId('state').textContent).toBe('not-connected');
+    expect(mocks.checkConnected).not.toHaveBeenCalled();
   });
 
-  it('hydrates as authenticated from a stored session', () => {
+  it('hydrates as authenticated only after the cookie session is confirmed live', async () => {
     mocks.loadSession.mockReturnValue(SESSION);
+    mocks.checkConnected.mockResolvedValue(true);
     render(<Harness />);
-    expect(screen.getByTestId('state').textContent).toBe('authenticated');
+    await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('authenticated'));
     expect(screen.getByTestId('who').textContent).toBe('홍길동');
   });
 
-  it('connect() runs OAuth and becomes authenticated; disconnect() clears', async () => {
+  it('stays not-connected when the cached identity has no live cookie session (e.g. after reload in header mode)', async () => {
+    mocks.loadSession.mockReturnValue(SESSION);
+    mocks.checkConnected.mockResolvedValue(false);
+    render(<Harness />);
+    await waitFor(() => expect(mocks.checkConnected).toHaveBeenCalled());
+    expect(screen.getByTestId('state').textContent).toBe('not-connected');
+  });
+
+  it('connect() runs OAuth and becomes authenticated; disconnect() logs out', async () => {
     mocks.loadSession.mockReturnValue(null);
     mocks.connectAtlassian.mockResolvedValue({ ok: true, session: SESSION });
     render(<Harness />);
@@ -69,6 +79,6 @@ describe('useAtlassianAuth', () => {
 
     fireEvent.click(screen.getByText('disconnect'));
     expect(screen.getByTestId('state').textContent).toBe('not-connected');
-    expect(mocks.clearSession).toHaveBeenCalled();
+    expect(mocks.logout).toHaveBeenCalled();
   });
 });

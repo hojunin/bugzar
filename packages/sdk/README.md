@@ -206,24 +206,37 @@ the ticket is filed **as them** — no shared service account.
 ```
 
 On stop/finish the report uploads, then the drawer shows **Connect Atlassian** for
-a first-time reviewer (a login popup; the session is saved in `localStorage` for
-next time). Once connected it shows the AI-drafted ticket + the connected account,
-and **File Jira ticket** files it as that user. The secret never touches the
-browser — only the public `clientId` is a prop; the token exchange runs on the
-backend.
+a first-time reviewer (a login popup). Once connected it shows the AI-drafted
+ticket + the connected account, and **File Jira ticket** files it as that user.
+The secret never touches the browser — only the public `clientId` is a prop; the
+token exchange runs on the backend.
 
-> **Token custody:** the long-lived **refresh token is never written to
-> `localStorage`** — it lives in memory for the tab only, so a same-origin
-> script/XSS can't steal a durable credential. The trade-off: after a full page
-> reload (or in another tab), the drawer works until the access token expires
-> (~1h), then asks the reviewer to reconnect with the same one-click popup.
+> **Token custody (BFF):** access **and** refresh tokens are held **server-side**
+> by the Worker and **never reach browser JavaScript**. The browser only gets an
+> opaque `HttpOnly` `__Host-bugzar_sid` session cookie — so a same-origin script
+> or XSS has no token to steal, and a full page reload stays connected (the
+> Worker refreshes tokens for you). `localStorage` holds only a non-secret UI
+> cache (the connected site + display name). This is the IETF
+> *[OAuth 2.0 for Browser-Based Apps](https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/)*
+> Backend-for-Frontend pattern.
+
+> **Deployment — put the Worker same-site with the host app (recommended).** The
+> session cookie is `SameSite=None; Partitioned` (CHIPS) so it works cross-site,
+> but Safari/Firefox and third-party-cookie blocking are most reliable when the
+> Worker is on a **subdomain that is same-site with your app** (e.g.
+> `bugzar.yourapp.com` embedded in `app.yourapp.com`). Set `ALLOWED_ORIGINS` to
+> your app's origin(s) — the cookie routes require it. If the session cookie
+> can't round-trip (e.g. Safari on a cross-site `*.workers.dev` deploy), the SDK
+> automatically **falls back** to holding tokens in tab memory only (never
+> `localStorage`); that mode re-authenticates once per reload after the access
+> token expires (~1h).
 
 **One-time setup** (Atlassian admin + backend owner):
 
 1. In the Atlassian developer console, create an OAuth 2.0 (3LO) app with the Jira
    scopes and register the redirect URI at your backend's `/oauth/callback`.
 2. Configure the OAuth client id + secret on your backend service (never in the
-   client bundle).
+   client bundle), create the `SESSIONS` KV namespace, and set `ALLOWED_ORIGINS`.
 3. Pass the same client id as `jira.clientId`.
 
 > Reviewers must have permission to create issues in the target project (derived

@@ -3,23 +3,16 @@ import {
   type AtlassianSession,
   base64UrlEncode,
   buildAuthorizeUrl,
+  checkConnected,
   clearSession,
   fetchSites,
-  getValidAccessToken,
   loadSession,
   publishIssue,
   saveSession,
 } from '../oauth/atlassian';
 
 const target = { base: 'https://w.dev', headers: {} };
-const session = (over: Partial<AtlassianSession['tokens']> = {}): AtlassianSession => ({
-  tokens: {
-    accessToken: 'a-tok',
-    refreshToken: 'r-tok',
-    expiresAt: Date.now() + 3_600_000,
-    scope: 's',
-    ...over,
-  },
+const uiSession = (): AtlassianSession => ({
   site: { id: 'cloud-1', url: 'https://acme.atlassian.net', name: 'acme' },
   profile: { accountId: 'acc', displayName: '홍길동', email: null, avatarUrl: null },
 });
@@ -60,54 +53,36 @@ describe('PKCE + authorize URL', () => {
   });
 });
 
-describe('session storage', () => {
-  it('round-trips and clears', () => {
+// The client cache holds ONLY the non-secret { site, profile } — tokens live
+// server-side (cookie mode) or in tab memory (header fallback), never here.
+describe('UI session cache (no tokens)', () => {
+  it('round-trips { site, profile } and clears', () => {
     expect(loadSession()).toBeNull();
-    const s = session();
-    saveSession(s);
+    saveSession(uiSession());
     expect(loadSession()?.site.id).toBe('cloud-1');
     clearSession();
     expect(loadSession()).toBeNull();
   });
-});
 
-describe('getValidAccessToken', () => {
-  it('returns the cached token when still valid (no network)', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    saveSession(session());
-    expect(await getValidAccessToken(target)).toBe('a-tok');
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('refreshes via the Worker when near expiry and persists', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({ ok: true, tokens: { access_token: 'new-tok', expires_in: 3600 } }),
-            { status: 200 },
-          ),
-      ),
-    );
-    saveSession(session({ expiresAt: Date.now() + 1000 })); // within the 60s skew
-    expect(await getValidAccessToken(target)).toBe('new-tok');
-    expect(loadSession()?.tokens.accessToken).toBe('new-tok');
-  });
-
-  it('returns null when there is no session', async () => {
-    expect(await getValidAccessToken(target)).toBeNull();
+  it('persists only site + profile keys — never a token field', () => {
+    saveSession(uiSession());
+    const raw = localStorage.getItem('bugzar:atlassian') as string;
+    expect(Object.keys(JSON.parse(raw)).sort()).toEqual(['profile', 'site']);
+    expect(raw.toLowerCase()).not.toContain('token');
   });
 });
 
-describe('worker-proxied Jira calls', () => {
-  it('publishIssue forwards the user token and returns the issue', async () => {
-    let header: string | null = null;
+// Proxy calls carry the BFF session cookie (credentials:'include') and — in the
+// default cookie mode — attach NO Atlassian token, because the browser has none.
+describe('worker-proxied Jira calls self-authenticate', () => {
+  it('publishIssue sends credentials:include and no token header (cookie mode)', async () => {
+    let creds: RequestCredentials | undefined;
+    let authHeader: string | null = null;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_u: string | URL, init?: RequestInit) => {
-        header = new Headers(init?.headers).get('X-Atlassian-Authorization');
+        creds = init?.credentials;
+        authHeader = new Headers(init?.headers).get('X-Atlassian-Authorization');
         return new Response(
           JSON.stringify({
             issueKey: 'BUGZAR-9',
@@ -117,57 +92,56 @@ describe('worker-proxied Jira calls', () => {
         );
       }),
     );
-    const r = await publishIssue(target, 'u-tok', {
+    const r = await publishIssue(target, {
       cloudId: 'cloud-1',
       siteUrl: 'https://acme.atlassian.net',
       projectKey: 'BUGZAR',
       title: 'x',
     });
-    expect(header).toBe('Bearer u-tok');
+    expect(creds).toBe('include');
+    expect(authHeader).toBeNull(); // no token in the browser
     expect(r.issueKey).toBe('BUGZAR-9');
   });
 
-  it('fetchSites maps the proxy response', async () => {
+  it('fetchSites maps the proxy response and sends the cookie', async () => {
+    let creds: RequestCredentials | undefined;
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({ sites: [{ id: 'c1', url: 'https://x.atlassian.net', name: 'x' }] }),
-            {
-              status: 200,
-            },
-          ),
-      ),
+      vi.fn(async (_u: string | URL, init?: RequestInit) => {
+        creds = init?.credentials;
+        return new Response(
+          JSON.stringify({ sites: [{ id: 'c1', url: 'https://x.atlassian.net', name: 'x' }] }),
+          { status: 200 },
+        );
+      }),
     );
-    const sites = await fetchSites(target, 'u-tok');
+    const sites = await fetchSites(target);
+    expect(creds).toBe('include');
     expect(sites[0]?.id).toBe('c1');
   });
 });
 
-// #2: the long-lived refresh token must never be persisted to localStorage
-// (any same-origin script could exfiltrate it). It lives in memory for the tab;
-// localStorage holds refreshToken:null and loadSession re-attaches from memory.
-describe('refresh token is never persisted (#2)', () => {
-  beforeEach(() => clearSession()); // reset the module-scope in-memory holder
-
-  it('saveSession redacts the refresh token out of localStorage', () => {
-    saveSession(session({ refreshToken: 'SUPER-SECRET-REFRESH' }));
-    const raw = localStorage.getItem('bugzar:atlassian') as string;
-    expect(raw).not.toContain('SUPER-SECRET-REFRESH'); // absent from storage entirely
-    expect(JSON.parse(raw).tokens.refreshToken).toBeNull();
+describe('checkConnected (/oauth/me)', () => {
+  it('true when the server reports a live session', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ connected: true }), { status: 200 })),
+    );
+    expect(await checkConnected(target)).toBe(true);
   });
 
-  it('loadSession re-attaches the in-memory refresh token in the same tab', () => {
-    saveSession(session({ refreshToken: 'r-mem' }));
-    expect(loadSession()?.tokens.refreshToken).toBe('r-mem'); // from memory, not storage
-    expect(loadSession()?.tokens.accessToken).toBe('a-tok');
-  });
-
-  it('clearSession drops both the in-memory token and the storage key', () => {
-    saveSession(session({ refreshToken: 'r-mem' }));
-    clearSession();
-    expect(localStorage.getItem('bugzar:atlassian')).toBeNull();
-    expect(loadSession()).toBeNull();
+  it('false on connected:false or a network error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ connected: false }), { status: 200 })),
+    );
+    expect(await checkConnected(target)).toBe(false);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
+    expect(await checkConnected(target)).toBe(false);
   });
 });
