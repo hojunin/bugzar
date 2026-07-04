@@ -6,12 +6,9 @@
  * in, everything a human must confirm is a `// TODO:` line. Deterministic —
  * same input, same output; no Date/random. Masked input values must NEVER
  * appear in the output.
- *
- * SHELL today (emits the frame only) — per-action codegen lands in the P2
- * implement pass; the contract is pinned in steps-to-playwright.test.ts.
  */
 
-import type { ReproAction } from './repro-actions';
+import type { ActionTarget, ReproAction } from './repro-actions';
 
 export interface StepsToPlaywrightOptions {
   /** Captured page URL — becomes the `page.goto` starting point. */
@@ -25,6 +22,78 @@ export interface StepsToPlaywrightOptions {
 const escapeSingle = (s: string): string =>
   s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
 
+/** Longest identifier-ish text worth quoting into a getByText/getByRole name. */
+const MAX_TEXT_LEN = 40;
+
+/**
+ * Locator priority (docs/roadmap/p2-copy-as-test.md): testId > role+accessible-
+ * name > ariaLabel alone > short text > bare tag with a refine-me TODO.
+ */
+function buildLocator(target: ActionTarget | null): { code: string; needsTodo: boolean } {
+  if (!target) return { code: `page.locator('body')`, needsTodo: true };
+
+  if (target.testId) {
+    return { code: `page.getByTestId('${escapeSingle(target.testId)}')`, needsTodo: false };
+  }
+
+  const shortText = target.text.trim().length > 0 && target.text.length <= MAX_TEXT_LEN;
+  const accessibleName = target.ariaLabel ?? (shortText ? target.text.trim() : undefined);
+  if (target.role && accessibleName) {
+    return {
+      code: `page.getByRole('${escapeSingle(target.role)}', { name: '${escapeSingle(accessibleName)}' })`,
+      needsTodo: false,
+    };
+  }
+
+  if (target.ariaLabel) {
+    return { code: `page.getByLabel('${escapeSingle(target.ariaLabel)}')`, needsTodo: false };
+  }
+
+  if (shortText) {
+    return {
+      code: `page.getByText('${escapeSingle(target.text.trim())}', { exact: true })`,
+      needsTodo: false,
+    };
+  }
+
+  return { code: `page.locator('${escapeSingle(target.tag)}')`, needsTodo: true };
+}
+
+const REFINE_TODO = '  // TODO: refine this locator — no stable identity was captured';
+
+function actionToLines(action: ReproAction): string[] {
+  if (action.kind === 'navigate') {
+    return [`  await page.goto('${escapeSingle(action.href)}');`];
+  }
+
+  const { code, needsTodo } = buildLocator(action.target);
+  const todoLine = needsTodo ? [REFINE_TODO] : [];
+
+  if (action.kind === 'click') {
+    return [...todoLine, `  await ${code}.click();`];
+  }
+
+  // type
+  if (action.masked) {
+    return [
+      ...todoLine,
+      '  // TODO: masked input — set TEST_INPUT or replace with a real value',
+      `  await ${code}.fill(process.env.TEST_INPUT ?? '');`,
+    ];
+  }
+  return [...todoLine, `  await ${code}.fill('${escapeSingle(action.value)}');`];
+}
+
+function failedRequestLines(req: NonNullable<StepsToPlaywrightOptions['failedRequest']>): string[] {
+  const statusText = req.status != null ? `${req.status}` : 'a transport error';
+  const hint = `  // TODO: assert the failure — observed ${req.method} ${req.url} → ${statusText}`;
+  const check =
+    req.status != null
+      ? `res.url().includes('${escapeSingle(req.url)}') && res.status() === ${req.status}`
+      : `res.url().includes('${escapeSingle(req.url)}')`;
+  return [hint, `  await page.waitForResponse((res) => ${check});`];
+}
+
 /** Render captured repro actions as a Playwright test template string. */
 export function stepsToPlaywright(
   actions: ReproAction[],
@@ -35,12 +104,16 @@ export function stepsToPlaywright(
     ? `  await page.goto('${escapeSingle(opts.url)}');`
     : `  // TODO: set the starting URL — await page.goto('…');`;
 
+  const actionLines = actions.flatMap(actionToLines);
+  const failureLines = opts.failedRequest ? failedRequestLines(opts.failedRequest) : [];
+
   return [
     `import { test, expect } from '@playwright/test';`,
     ``,
     `test('${title}', async ({ page }) => {`,
     goto,
-    `  // TODO(P2): ${actions.length} captured step(s) — codegen lands with docs/roadmap/p2-copy-as-test.md`,
+    ...actionLines,
+    ...failureLines,
     `});`,
     ``,
   ].join('\n');

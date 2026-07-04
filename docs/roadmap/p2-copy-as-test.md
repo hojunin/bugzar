@@ -47,14 +47,32 @@ viewer에 "Copy as Test" 버튼으로 노출한다. 목표 수준은 **완성 �
 
 ## 완료 정의 (DoD)
 
-- [ ] `steps-to-playwright.test.ts` todo 0, 전부 green.
-- [ ] **문법 유효성**: 대표 입력 3종(클릭만 / 클릭+타이핑+마스킹 / 실패 요청 포함)의 생성
-      결과가 TypeScript로 파싱된다 — 테스트에서 `typescript` 패키지(`ts.createSourceFile`)로
-      diagnostics 0 확인 (Playwright 실행까지는 요구하지 않음 — 템플릿이므로).
-- [ ] 마스킹된 `type` 액션의 원문 값이 출력에 등장하지 않음을 고정하는 테스트 green.
-- [ ] 결정성 테스트 green (동일 입력 2회 → 동일 문자열).
-- [ ] viewer에서 버튼 클릭 → 클립보드 복사 동작 테스트 (기존 CopyForAiButton 테스트 패턴).
-- [ ] 전체 게이트 green.
+- [x] `steps-to-playwright.test.ts` todo 0, 전부 green (16개, per-action codegen 10개 포함).
+- [x] **문법 유효성**: 대표 입력 3종(클릭만 / 타이핑+따옴표+개행 / 실패 요청 포함)의 생성
+      결과가 `ts.transpileModule({reportDiagnostics:true})`로 diagnostics 0 확인
+      (`typescript`를 shared의 devDependency로 명시 추가 — 이전엔 루트에만 있어 개별
+      패키지 typecheck에서만 우연히 hoisting으로 동작했을 수 있는 상태였음).
+- [x] 마스킹된 `type` 액션의 원문 값(`THE-SECRET-PASSWORD`)이 출력에 등장하지 않음을
+      `expect(out).not.toContain(...)`으로 고정.
+- [x] 결정성 테스트 green (동일 입력 2회 → 동일 문자열, `Date`/`Math.random` 미사용).
+- [x] viewer에서 버튼 클릭 → 클립보드 복사 동작 테스트 (`copy-as-test.test.tsx`, 기존
+      CopyForAiButton/per-item-copy 테스트 패턴 재사용): Steps 탭에서만 노출, 클릭 시
+      캡처된 클릭 액션 + `meta.url` + 첫 실패 요청(POST /api/checkout → 500)이 포함된
+      Playwright 코드가 클립보드에 복사됨을 확인. 인터랙션이 없는 리포트는 Steps 탭 자체가
+      없음(버튼도 자동으로 사라짐)도 별도 테스트로 고정.
+- [x] 전체 게이트 green (`pnpm -r test`/`typecheck`/`check` 전부 exit 0: shared 158,
+      mcp 17, capture-core 70, viewer 147, sdk 144).
+
+### 실행 메모
+- 로케이터 텍스트 길이 상한은 40자로 결정 (repro-actions.ts의 `type` 값 슬라이스 40자
+  컨벤션과 일치).
+- `failedRequest.status === null`(transport error) 케이스는 계획에 없던 분기 — status
+  동등 비교 없이 URL만 확인하는 `waitForResponse`로 낮춰 생성하도록 설계해 추가.
+- 실패 요청 힌트는 "diagnostics 헤드라인이 가리키는 요청"이 아니라 `data.network.find(
+  isFailedRequest)`(캡처 순서상 첫 실패 요청)로 단순화 — `headlineRequest`는 ai-context.ts
+  내부 비공개 함수라 별도 export 없이 동일 효과를 내는 기존 공개 API로 대체.
+- Phase 3(README 문서화 + 스크린샷)은 선택 사항으로 스킵 — 기능 자체의 완료 정의에는
+  영향 없음.
 
 ## 리스크
 

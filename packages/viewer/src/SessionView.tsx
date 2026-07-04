@@ -2,6 +2,7 @@
 // Owns the synced playhead (`currentTime`) + a `seek` bridge so panel rows can
 // drive the player. Composed by <App/> for non-design reports.
 
+import { extractReproActions, isFailedRequest, stepsToPlaywright } from '@bugzar/shared';
 import { useMemo, useRef, useState } from 'react';
 import { DiagnosticBar } from './DiagnosticBar';
 import { ConsolePanel } from './panels/ConsolePanel';
@@ -17,6 +18,7 @@ import { visibleTabs } from './panels/tabs';
 import { Player } from './player/Player';
 import { extractReproSteps, reproStepText } from './report/repro-steps';
 import type { ReportData } from './report/types';
+import { CopyForAiButton } from './ui/CopyForAiButton';
 import { Tabs } from './ui/Tabs';
 
 export function SessionView({ data }: { data: ReportData }) {
@@ -29,6 +31,22 @@ export function SessionView({ data }: { data: ReportData }) {
 
   const steps = useMemo(() => extractReproSteps(data), [data]);
   const reproTexts = useMemo(() => reproStepText(steps), [steps]);
+  const getPlaywrightTest = () => {
+    const actions = extractReproActions(data.events, data.meta?.startedAt ?? 0);
+    const firstFailed = data.network.find(isFailedRequest);
+    return stepsToPlaywright(actions, {
+      ...(data.meta?.url ? { url: data.meta.url } : {}),
+      ...(firstFailed
+        ? {
+            failedRequest: {
+              method: firstFailed.method,
+              url: firstFailed.url,
+              status: firstFailed.status,
+            },
+          }
+        : {}),
+    });
+  };
   // Insert the Steps tab (only when steps exist) right after Network.
   const baseTabs = visibleTabs(data);
   const tabs: Tab[] = steps.length
@@ -85,6 +103,9 @@ export function SessionView({ data }: { data: ReportData }) {
                 />
                 3rd-party
               </label>
+            ) : null}
+            {active === 'repro' && steps.length > 0 ? (
+              <CopyForAiButton getText={getPlaywrightTest} label="Copy as Test" />
             ) : null}
           </div>
           <div className="bugzarv-panel">

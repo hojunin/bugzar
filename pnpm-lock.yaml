@@ -226,6 +226,9 @@ importers:
       jsdom:
         specifier: 25.0.1
         version: 25.0.1
+      typescript:
+        specifier: 5.7.2
+        version: 5.7.2
       vitest:
         specifier: 2.1.8
         version: 2.1.8(@types/node@25.9.1)(happy-dom@15.11.7)(jsdom@25.0.1)(lightningcss@1.32.0)
