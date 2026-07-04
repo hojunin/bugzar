@@ -17,7 +17,7 @@ const { ReplayerMock } = vi.hoisted(() => ({
     destroy: vi.fn(),
   })),
 }));
-vi.mock('rrweb', () => ({ Replayer: ReplayerMock }));
+vi.mock('@rrweb/replay', () => ({ Replayer: ReplayerMock }));
 
 import { Player } from '../player/Player';
 

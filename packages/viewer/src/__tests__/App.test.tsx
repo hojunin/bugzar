@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // App renders <Player> for session reports; mock rrweb so these tests are
 // deterministic and never touch the real Replayer (which throws for <2 events).
-vi.mock('rrweb', () => ({
+vi.mock('@rrweb/replay', () => ({
   Replayer: vi.fn().mockImplementation(() => ({
     play: vi.fn(),
     pause: vi.fn(),

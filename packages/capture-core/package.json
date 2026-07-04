@@ -15,7 +15,7 @@
   "dependencies": {
     "@bugzar/shared": "workspace:*",
     "@rrweb/types": "catalog:",
-    "rrweb": "catalog:"
+    "@rrweb/record": "catalog:"
   },
   "devDependencies": {
     "happy-dom": "15.11.7",

@@ -1,5 +1,5 @@
+import { record } from '@rrweb/record';
 import type { eventWithTime } from '@rrweb/types';
-import { record } from 'rrweb';
 
 type Options = {
   onBatch: (events: eventWithTime[]) => void;

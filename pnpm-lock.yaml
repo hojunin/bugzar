@@ -6,10 +6,13 @@ settings:
 
 catalogs:
   default:
-    '@rrweb/types':
+    '@rrweb/record':
       specifier: 2.1.0
       version: 2.1.0
-    rrweb:
+    '@rrweb/replay':
+      specifier: 2.1.0
+      version: 2.1.0
+    '@rrweb/types':
       specifier: 2.1.0
       version: 2.1.0
 
@@ -29,10 +32,10 @@ importers:
       '@bugzar/shared':
         specifier: workspace:*
         version: link:../shared
-      '@rrweb/types':
+      '@rrweb/record':
         specifier: 'catalog:'
         version: 2.1.0
-      rrweb:
+      '@rrweb/types':
         specifier: 'catalog:'
         version: 2.1.0
     devDependencies:
@@ -207,15 +210,15 @@ importers:
       '@bugzar/shared':
         specifier: workspace:*
         version: link:../shared
+      '@rrweb/replay':
+        specifier: 'catalog:'
+        version: 2.1.0
       react:
         specifier: 19.0.0
         version: 19.0.0
       react-dom:
         specifier: 19.0.0
         version: 19.0.0(react@19.0.0)
-      rrweb:
-        specifier: 'catalog:'
-        version: 2.1.0
     devDependencies:
       '@playwright/test':
         specifier: 1.49.1
@@ -1305,6 +1308,12 @@ packages:
     resolution: {integrity: sha512-QVTUovf40zgTqlFVrKA1uXMVvU2QWEFWfAH8Wdc48IxLvrJMQVMBRjuQyUpzZCDkakImib9eVazbWlC6ksWtJw==}
     cpu: [x64]
     os: [win32]
+
+  '@rrweb/record@2.1.0':
+    resolution: {integrity: sha512-jnbpYQED6QdKn1MuEoqJyILkYhuWDhb3kzA/l1i+Di5sfP7apf3HvrlVIMoyZgATMlk2if65BUUrc5R+vabCjQ==}
+
+  '@rrweb/replay@2.1.0':
+    resolution: {integrity: sha512-a6s3Lzf4iIEL22o6+DHZrbjH/q6OIM9CFh/KzU6pDZ2mOYFP3u3Yd3IL57Oc9usnqFt/kNCvOjUf5JbBrQ9o7A==}
 
   '@rrweb/types@2.1.0':
     resolution: {integrity: sha512-svOHkcuukP6rIjz2umwVsS7uYct+2h0N97+bg+8IJYKIUj5+YjwIvqx5y9NILFKPIu3yk+Mb+KDFfJ8RV+4JlA==}
@@ -3174,6 +3183,17 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.60.4':
     optional: true
+
+  '@rrweb/record@2.1.0':
+    dependencies:
+      '@rrweb/types': 2.1.0
+      '@rrweb/utils': 2.1.0
+      rrweb: 2.1.0
+
+  '@rrweb/replay@2.1.0':
+    dependencies:
+      '@rrweb/types': 2.1.0
+      rrweb: 2.1.0
 
   '@rrweb/types@2.1.0': {}
 
