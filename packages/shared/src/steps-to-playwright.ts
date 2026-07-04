@@ -86,7 +86,10 @@ function actionToLines(action: ReproAction): string[] {
 
 function failedRequestLines(req: NonNullable<StepsToPlaywrightOptions['failedRequest']>): string[] {
   const statusText = req.status != null ? `${req.status}` : 'a transport error';
-  const hint = `  // TODO: assert the failure — observed ${req.method} ${req.url} → ${statusText}`;
+  // escapeSingle's newline handling matters here even though this is a comment
+  // line, not a string literal: a raw '\n' in method/url would split the `//`
+  // comment across two physical lines, and the second line is no longer commented.
+  const hint = `  // TODO: assert the failure — observed ${escapeSingle(req.method)} ${escapeSingle(req.url)} → ${statusText}`;
   const check =
     req.status != null
       ? `res.url().includes('${escapeSingle(req.url)}') && res.status() === ${req.status}`
