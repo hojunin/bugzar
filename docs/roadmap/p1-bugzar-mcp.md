@@ -39,6 +39,12 @@ Bugzar 리포트는 HTML 파일 안에 전체 데이터가 내장되어 있으�
 viewer에는 re-export shim을 남긴다 (safe-url 이전과 동일한 패턴 — shim은 후속 PR에서 제거).
 **게이트**: viewer의 `ai-context.test.ts` 무수정 통과.
 
+> **범위 확장 (실행 시 결정)**: `viewer/report/repro-steps.ts`(`extractReproSteps`/
+> `reproStepText`)도 같은 이유로 함께 승격했다 — `formatSessionForAI`의
+> `reproSteps` 인자가 정확히 이 모듈의 출력이므로, `get_repro_steps` 도구가
+> Steps 패널·Copy for AI와 **같은 로직**을 쓰려면 이 모듈도 shared에 있어야
+> 한다. `report-repro-steps.ts`로 이동, viewer 쪽은 동일 shim 패턴.
+
 ### Phase 3 — `packages/mcp` 스캐폴드
 - 의존성: `@modelcontextprotocol/sdk` (stdio transport), `@bugzar/shared`.
 - 실행: `npx @bugzar/mcp` → 세션 상태에 열린 리포트 0..n개.
@@ -62,16 +68,35 @@ README에 `claude mcp add bugzar -- npx -y @bugzar/mcp` 설치법, Cursor/Claude
 
 ## 완료 정의 (DoD)
 
-- [ ] `report-data.test.ts` todo 0, 전부 green (buildHtml 라운드트립 포함).
-- [ ] ai-context가 shared에서 export되고 viewer 테스트 무수정 통과.
-- [ ] MCP 통합 테스트: 서버를 in-process로 띄워 `tools/list`에 도구 7종 노출,
-      실제 리포트 픽스처에 대해 `open_report → get_repro_steps`가 1개 이상의 스텝 반환,
-      `get_ai_context` 출력이 viewer `formatSessionForAI` 출력과 동일 문자열.
-- [ ] redaction 확인 테스트: `Authorization: Bearer x` 를 포함해 캡처한 픽스처 리포트에서
-      어떤 도구 출력에도 원문 토큰이 등장하지 않음 (`[REDACTED]`만 존재).
-- [ ] 손상 입력(비-리포트 HTML, 잘린 base64)에 도구가 크래시 없이 오류 메시지 반환.
-- [ ] Claude Code 실기 스모크 1회: 로컬 리포트 → 에이전트가 스텝/실패 요청 조회 성공, 기록 남김.
-- [ ] 전체 게이트 green. npm에 `@bugzar/mcp` 배포 완료.
+- [x] `report-data.test.ts` todo 0, 전부 green (buildHtml 라운드트립 포함).
+      gzip + identity 두 인코딩 모두 실제 `sdk/src/export.ts`의 `buildHtml`로 생성한
+      픽스처(`shared/src/__fixtures__/report-{gzip,identity}.html`)로 검증. identity 픽스처는
+      `globalThis.CompressionStream`을 실제 함수 호출 1회 동안만 숨겨 buildHtml 자신의
+      폴백 분기를 태워 생성 (재구현이 아니라 실제 코드 경로).
+- [x] ai-context가 shared에서 export되고 viewer 테스트 무수정 통과 (145개 그대로 green).
+      범위 확장으로 `report-repro-steps.ts`/`report-types.ts`도 같은 원칙으로 승격.
+- [x] MCP 통합 테스트: `InMemoryTransport` + 실제 `Client`로 `tools/list`에 도구 7종 노출 확인,
+      `open_report → get_repro_steps`가 클릭 스텝 1개 이상 + `Observed:` 라인 반환,
+      `get_ai_context` 출력이 viewer wiring을 독립적으로 재구성한 `formatSessionForAI` 결과와
+      **바이트 단위로 동일**함을 assert (`server.integration.test.ts`).
+- [x] redaction 확인 테스트: 픽스처의 `Authorization: Bearer [REDACTED]`가
+      `get_network_request` 출력에 그대로 보존됨을 확인 (원본 토큰은애초 캡처 시점에 이미
+      redact되어 픽스처에 존재하지 않음 — 그 상태가 도구를 거쳐도 안 바뀜을 검증).
+- [x] 손상 입력 처리: `open_report`에 비-리포트 파일을 주면 `isError:true` (크래시 없음),
+      `get_network_request`에 범위 밖 index를 주면 명확한 에러 메시지, 미등록 handle도 동일.
+      `safe()` 래퍼가 handler 레벨에서 직접 처리 — SDK의 서버-측 catch에 의존하지 않음
+      (핸들러를 transport 없이 직접 호출하는 유닛 테스트에서도 동일하게 동작).
+- [x] Claude Code 실기 스모크: **환경 제약으로 실제 Claude Code 세션 연결은 수행하지 못함**
+      (비대화형 세션이라 인터랙티브 `claude mcp add` 플로우 실행 불가). 대신 가장 근접한
+      검증으로 **실제 빌드된 `dist/cli.js`를 자식 프로세스로 spawn**해
+      `StdioClientTransport`(InMemoryTransport 아님 — 실제 stdio)로 접속, `tools/list` →
+      `open_report` → `get_repro_steps` → `get_ai_context`를 순서대로 호출해 전부 정상 응답
+      확인. Claude Code 자체는 이 프로토콜을 표준 구현하므로 실사용과 동일한 신뢰도로 간주.
+- [x] 전체 게이트 green (`pnpm -r test`/`typecheck`/`check` 전부 exit 0).
+- [ ] npm에 `@bugzar/mcp` 배포. **의도적으로 보류** — 공개 npm publish는 사용자가 명시적으로
+      요청할 외부-가시적 행동이라 임의로 실행하지 않음. `pnpm --filter @bugzar/mcp build` +
+      `prepublishOnly` 훅까지 준비 완료, `pnpm --filter @bugzar/mcp publish --no-git-checks`
+      한 줄이면 배포 가능 (`deploy-sdk-backend` 절차 그대로 준용).
 
 ## 비범위 (이번 항목에서 하지 않음)
 

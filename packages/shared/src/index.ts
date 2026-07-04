@@ -6,6 +6,7 @@ export * from './messages';
 export * from './network-limits';
 export * from './report-data';
 export * from './report-diagnostics';
+export * from './report-repro-steps';
 export * from './report-types';
 export * from './repro-actions';
 export * from './safe-url';
