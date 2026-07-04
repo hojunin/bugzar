@@ -1,14 +1,15 @@
 /**
- * P2 — stepsToPlaywright contract (docs/roadmap/p2-copy-as-test.md Phase 1).
- *
- * The module is a SHELL today (frame only), so per-action codegen assertions
- * are `it.todo` — flip each to `it` during the implement pass. The item's DoD
- * is "todo 0, all green" plus the TypeScript-parse validity check.
+ * P2 — stepsToPlaywright contract (docs/roadmap/p2-copy-as-test.md).
+ * Locator priority: testId > role+accessible-name > ariaLabel alone > short
+ * text > bare tag + refine-me TODO. Masked input values must never appear in
+ * generated output. Determinism (no Date/random) and TypeScript-parse
+ * validity are both pinned.
  */
 
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import type { ReproAction } from './repro-actions';
-import { stepsToPlaywright } from './steps-to-playwright';
+import { type StepsToPlaywrightOptions, stepsToPlaywright } from './steps-to-playwright';
 
 const CLICK: ReproAction = {
   kind: 'click',
@@ -22,7 +23,7 @@ const CLICK: ReproAction = {
   },
 };
 
-describe('stepsToPlaywright — template frame (green on the shell)', () => {
+describe('stepsToPlaywright — template frame', () => {
   it('emits a Playwright test skeleton with import and test block', () => {
     const out = stepsToPlaywright([]);
     expect(out).toContain(`import { test, expect } from '@playwright/test';`);
@@ -51,17 +52,133 @@ describe('stepsToPlaywright — template frame (green on the shell)', () => {
   });
 });
 
-describe('stepsToPlaywright — per-action codegen (P2 implement pass)', () => {
-  it.todo('click with testId → page.getByTestId(…).click()');
-  it.todo('click with role + accessible name → page.getByRole(…, { name }).click()');
-  it.todo('click with ariaLabel only → page.getByLabel(…).click()');
-  it.todo('click with short text only → page.getByText(…, { exact: true }).click()');
-  it.todo('click with no identity → page.locator(tag) + a TODO comment to refine');
-  it.todo('type action → locator.fill(value) with quotes/newlines escaped');
-  it.todo('masked type action → env-var placeholder; the raw value NEVER appears in output');
-  it.todo('navigate action mid-session → page.goto with the captured href');
-  it.todo('failedRequest option → waitForResponse skeleton + method/url/status hint comment');
-  it.todo(
-    'generated output for click/type/failed-request fixtures parses as TypeScript (ts.createSourceFile, 0 diagnostics)',
-  );
+describe('stepsToPlaywright — per-action codegen', () => {
+  it('click with testId → page.getByTestId(…).click()', () => {
+    const out = stepsToPlaywright([CLICK]);
+    expect(out).toContain(`await page.getByTestId('submit-btn').click();`);
+  });
+
+  it('click with role + accessible name → page.getByRole(…, { name }).click()', () => {
+    const action: ReproAction = {
+      kind: 'click',
+      t: 100,
+      target: { tag: 'button', text: 'Pay now', role: 'button', interactive: true, specific: true },
+    };
+    const out = stepsToPlaywright([action]);
+    expect(out).toContain(`await page.getByRole('button', { name: 'Pay now' }).click();`);
+  });
+
+  it('click with ariaLabel only → page.getByLabel(…).click()', () => {
+    const action: ReproAction = {
+      kind: 'click',
+      t: 100,
+      target: {
+        tag: 'div',
+        text: '',
+        ariaLabel: 'Close dialog',
+        interactive: false,
+        specific: true,
+      },
+    };
+    const out = stepsToPlaywright([action]);
+    expect(out).toContain(`await page.getByLabel('Close dialog').click();`);
+  });
+
+  it('click with short text only → page.getByText(…, { exact: true }).click()', () => {
+    const action: ReproAction = {
+      kind: 'click',
+      t: 100,
+      target: { tag: 'span', text: 'Continue', interactive: false, specific: false },
+    };
+    const out = stepsToPlaywright([action]);
+    expect(out).toContain(`await page.getByText('Continue', { exact: true }).click();`);
+  });
+
+  it('click with no identity → page.locator(tag) + a TODO comment to refine', () => {
+    const action: ReproAction = {
+      kind: 'click',
+      t: 100,
+      target: { tag: 'div', text: '', interactive: false, specific: false },
+    };
+    const out = stepsToPlaywright([action]);
+    expect(out).toContain(`await page.locator('div').click();`);
+    expect(out).toContain('// TODO: refine this locator');
+  });
+
+  it('type action → locator.fill(value) with quotes/newlines escaped', () => {
+    const action: ReproAction = {
+      kind: 'type',
+      t: 100,
+      target: { tag: 'input', text: '', testId: 'email', interactive: true, specific: true },
+      value: "o'brien\nsecond line",
+      masked: false,
+    };
+    const out = stepsToPlaywright([action]);
+    expect(out).toContain(`await page.getByTestId('email').fill('o\\'brien\\nsecond line');`);
+  });
+
+  it('masked type action → env-var placeholder; the raw value NEVER appears in output', () => {
+    const action: ReproAction = {
+      kind: 'type',
+      t: 100,
+      target: { tag: 'input', text: '', testId: 'password', interactive: true, specific: true },
+      value: 'THE-SECRET-PASSWORD',
+      masked: true,
+    };
+    const out = stepsToPlaywright([action]);
+    expect(out).not.toContain('THE-SECRET-PASSWORD');
+    expect(out).toContain(`await page.getByTestId('password').fill(process.env.TEST_INPUT ?? '');`);
+    expect(out).toContain('masked input');
+  });
+
+  it('navigate action mid-session → page.goto with the captured href', () => {
+    const action: ReproAction = { kind: 'navigate', t: 500, href: 'https://app.example.com/next' };
+    const out = stepsToPlaywright([action]);
+    expect(out).toContain(`await page.goto('https://app.example.com/next');`);
+  });
+
+  it('failedRequest option → waitForResponse skeleton + method/url/status hint comment', () => {
+    const out = stepsToPlaywright([], {
+      failedRequest: { method: 'POST', url: '/api/checkout', status: 500 },
+    });
+    expect(out).toContain('// TODO: assert the failure — observed POST /api/checkout → 500');
+    expect(out).toContain(
+      `await page.waitForResponse((res) => res.url().includes('/api/checkout') && res.status() === 500);`,
+    );
+  });
+
+  it('failedRequest with a null status (transport error) omits the status equality check', () => {
+    const out = stepsToPlaywright([], {
+      failedRequest: { method: 'GET', url: '/api/flaky', status: null },
+    });
+    expect(out).toContain('a transport error');
+    expect(out).toContain(`await page.waitForResponse((res) => res.url().includes('/api/flaky'));`);
+  });
+
+  it('generated output for click/type/failed-request fixtures parses as TypeScript (0 diagnostics)', () => {
+    const fixtures: [ReproAction[], StepsToPlaywrightOptions?][] = [
+      [[CLICK]],
+      [
+        [
+          {
+            kind: 'type',
+            t: 100,
+            target: { tag: 'input', text: '', testId: 'pw', interactive: true, specific: true },
+            value: 'it\'s "quoted"\nmultiline',
+            masked: false,
+          },
+        ],
+      ],
+      [[], { failedRequest: { method: 'POST', url: '/x', status: 500 } }],
+    ];
+
+    for (const [actions, opts] of fixtures) {
+      const code = stepsToPlaywright(actions, opts);
+      const result = ts.transpileModule(code, {
+        reportDiagnostics: true,
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+      });
+      expect(result.diagnostics ?? []).toEqual([]);
+    }
+  });
 });
