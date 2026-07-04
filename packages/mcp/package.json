@@ -1,0 +1,64 @@
+{
+  "name": "@bugzar/mcp",
+  "version": "0.1.0",
+  "description": "Local-first MCP server for Bugzar reports — query a captured session's repro steps, console errors, failed requests, and AI context directly from an AI coding agent. No cloud account, no network call unless you pass a URL.",
+  "license": "Apache-2.0",
+  "author": "Bugzar contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hojunin/bugzar.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://github.com/hojunin/bugzar/tree/main/packages/mcp#readme",
+  "bugs": {
+    "url": "https://github.com/hojunin/bugzar/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "qa",
+    "bug-report",
+    "session-replay",
+    "claude-code"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "bin": {
+    "bugzar-mcp": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "watch": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "pnpm build"
+  },
+  "dependencies": {
+    "@bugzar/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "tsup": "8.3.5",
+    "typescript": "5.7.2",
+    "vitest": "2.1.8"
+  }
+}

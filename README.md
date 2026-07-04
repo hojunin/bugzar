@@ -69,6 +69,20 @@ import { Bugzar } from "@bugzar/sdk";
 
 값은 캡처 시점에 redact 되고(Authorization·Cookie·JWT 등), 복사 직전 한 번 더 검열을 거친다. `Console`·`Network` 탭의 개별 항목에도 각각 `Copy for AI` 가 있어 특정 에러·요청 하나만 떼어 붙여넣을 수도 있다.
 
+### 🔌 `@bugzar/mcp` — 붙여넣기 없이, 에이전트가 직접 조회
+
+리포트 하나를 코딩 에이전트가 직접 열어 질의하게 하고 싶다면 MCP 서버를 붙인다. **클라우드 계정 불필요, 로컬 리포트 파일만으로 동작**(URL을 명시적으로 넘기지 않는 한 네트워크 호출 없음) — self-contained HTML 리포트 자체가 필요한 데이터를 전부 담고 있기 때문이다.
+
+```bash
+claude mcp add bugzar -- npx -y @bugzar/mcp
+```
+
+```
+Open the report at ./bug-report.html and tell me why the checkout request failed.
+```
+
+`open_report` → `get_repro_steps` / `get_console_errors` / `get_failed_requests` / `get_network_request` / `get_system_info` / `get_ai_context` 7개 도구를 제공한다. `get_ai_context`는 `Copy for AI`와 정확히 같은 큐레이션 로직을 재사용한다. 자세한 내용은 [packages/mcp/README.md](./packages/mcp/README.md).
+
 ## 제공 API — `<Bugzar />` props
 
 모두 선택값이다. 콜백만 넘기면 백엔드 없이 동작하고, `endpoint` + `jira` 를 더하면 검토 드로어·Jira 발행이 켜진다.
