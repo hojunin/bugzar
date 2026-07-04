@@ -24,9 +24,19 @@ const base64ToBytes = (b64: string): Uint8Array => {
 const gunzip = async (bytes: Uint8Array): Promise<Uint8Array> => {
   const ds = new DecompressionStream('gzip');
   const writer = ds.writable.getWriter();
-  void writer.write(bytes);
-  void writer.close();
-  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+  // Truncated/corrupt input can reject write() or close() independently of the
+  // read side below. Both must be observed together (Promise.all) — firing
+  // them with a bare `void` leaves an orphaned rejection that bypasses this
+  // module's try/catch entirely and crashes a long-lived host process (e.g.
+  // @bugzar/mcp's stdio server) via Node's unhandledRejection.
+  const [, buf] = await Promise.all([
+    (async () => {
+      await writer.write(bytes);
+      await writer.close();
+    })(),
+    new Response(ds.readable).arrayBuffer(),
+  ]);
+  return new Uint8Array(buf);
 };
 
 /**
