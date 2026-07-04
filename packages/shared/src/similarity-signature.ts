@@ -61,5 +61,16 @@ export function buildSimilaritySignature(input: SimilaritySignatureInput): strin
   if (input.consoleMessage) parts.push(normalize(input.consoleMessage));
   if (input.topFrame) parts.push(normalize(input.topFrame));
   if (input.title) parts.push(normalize(input.title));
-  return parts.join(' | ').slice(0, MAX_LEN);
+  if (parts.length === 0) return '';
+
+  // Cap each part BEFORE joining, split evenly across however many parts are
+  // present. Capping the joined string instead would let one long part (e.g.
+  // failedRequest's path) silently swallow the whole budget and drop topFrame/
+  // title entirely -- exactly the fields that disambiguate two unrelated bugs
+  // hitting the same endpoint with the same generic error message.
+  const perPartCap = Math.floor(MAX_LEN / parts.length);
+  return parts
+    .map((p) => p.slice(0, perPartCap))
+    .join(' | ')
+    .slice(0, MAX_LEN);
 }
