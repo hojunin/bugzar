@@ -3,7 +3,7 @@
 // userAgent) so reports recorded before System Info capture still show the
 // essentials. Web Vitals (captured but otherwise unsurfaced) ride along here.
 
-import type { WebVitals } from '@bugzar/shared';
+import { formatCapturedAt, type WebVitals } from '@bugzar/shared';
 import type { ReactNode } from 'react';
 import type { ReportData, ReportMeta } from '../report/types';
 
@@ -29,13 +29,6 @@ function parseUA(ua: string): { browser: string; os: string } {
     os = `iOS ${ver(/iPhone OS ([0-9_]+)/).replace(/_/g, '.')}`;
   else if (/Linux/.test(s)) os = 'Linux';
   return { browser: browser.trim(), os };
-}
-
-const pad = (n: number): string => String(n).padStart(2, '0');
-/** Local `YYYY-MM-DD HH:MM:SS` — captured-at, moved here from the old header. */
-function formatCapturedAt(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 const fmtOffset = (min: number) => {

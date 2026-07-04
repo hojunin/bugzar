@@ -1,4 +1,4 @@
-import type { ResourceTimingEntry } from '@bugzar/shared';
+import { formatDurationMs, formatKilobytes, type ResourceTimingEntry } from '@bugzar/shared';
 import { useState } from 'react';
 import { barGeometry } from './timeline';
 
@@ -37,9 +37,6 @@ function categorize(e: ResourceTimingEntry): Cat {
   if (t === 'navigation') return 'doc';
   return 'other';
 }
-
-const fmtSize = (bytes: number) => (bytes > 0 ? `${(bytes / 1024).toFixed(1)} KB` : '—');
-const fmtMs = (ms: number) => `${Math.round(ms)} ms`;
 
 function Row({ k, v }: { k: string; v: string | number }) {
   return (
@@ -105,7 +102,7 @@ export function ResourcesPanel({ entries }: ResourcesPanelProps) {
                 <span className="bugzarv-disclosure">{isOpen ? '▾' : '▸'}</span>
                 <span className={`bugzarv-tag bugzarv-rtag-${cat}`}>{CAT_LABEL[cat]}</span>
                 <span className="bugzarv-msg">{e.name}</span>
-                <span className="bugzarv-time">{fmtSize(e.transferSize)}</span>
+                <span className="bugzarv-time">{formatKilobytes(e.transferSize)}</span>
                 <div className="bugzarv-bar-track">
                   <div
                     className="bugzarv-bar"
@@ -120,11 +117,11 @@ export function ResourcesPanel({ entries }: ResourcesPanelProps) {
                       <Row k="Name" v={e.name} />
                       <Row k="Type" v={`${CAT_LABEL[cat]} (${e.initiatorType})`} />
                       <Row k="Protocol" v={e.nextHopProtocol || '—'} />
-                      <Row k="Start" v={fmtMs(e.startTime)} />
-                      <Row k="Duration" v={fmtMs(e.duration)} />
-                      <Row k="Transfer size" v={fmtSize(e.transferSize)} />
-                      <Row k="Encoded body" v={fmtSize(e.encodedBodySize)} />
-                      <Row k="Decoded body" v={fmtSize(e.decodedBodySize)} />
+                      <Row k="Start" v={formatDurationMs(e.startTime)} />
+                      <Row k="Duration" v={formatDurationMs(e.duration)} />
+                      <Row k="Transfer size" v={formatKilobytes(e.transferSize)} />
+                      <Row k="Encoded body" v={formatKilobytes(e.encodedBodySize)} />
+                      <Row k="Decoded body" v={formatKilobytes(e.decodedBodySize)} />
                       {e.responseStatus != null ? <Row k="Status" v={e.responseStatus} /> : null}
                       {e.deliveryType ? <Row k="Delivery" v={e.deliveryType} /> : null}
                     </tbody>

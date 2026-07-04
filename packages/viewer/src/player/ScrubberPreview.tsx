@@ -7,16 +7,12 @@
 // into the stage's DOM node; if we unmounted it on mouseleave, the replayer would
 // keep painting into a detached node and every re-hover would show an empty frame.
 
-import type { RrwebEvent } from '@bugzar/shared';
+import { formatClock, type RrwebEvent } from '@bugzar/shared';
 import { useEffect, useRef, useState } from 'react';
 
 const PREVIEW_W = 248; // px — popover width budget
 const PREVIEW_H = 160; // px — popover height budget
-const fmt = (ms: number) => {
-  const s = Math.max(0, ms) / 1000;
-  const m = Math.floor(s / 60);
-  return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-};
+const fmt = (ms: number) => formatClock(Math.max(0, ms) / 1000);
 
 /** Map a track x-offset to a timestamp, clamped to [0, totalTime]. Pure. */
 export function previewTimeAt(x: number, width: number, totalTime: number): number {
