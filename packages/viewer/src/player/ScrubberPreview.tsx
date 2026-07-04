@@ -63,7 +63,7 @@ export function ScrubberPreview({
     let cancelled = false;
     const timer = setTimeout(() => {
       if (cancelled || !stageRef.current) return;
-      import('rrweb')
+      import('@rrweb/replay')
         .then(({ Replayer }) => {
           if (cancelled || !stageRef.current) return;
           try {

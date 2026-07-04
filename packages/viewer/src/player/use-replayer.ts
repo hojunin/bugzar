@@ -2,8 +2,8 @@
 // given root element, drives `onTime`, and exposes imperative play/seek controls.
 
 import type { RrwebEvent } from '@bugzar/shared';
+import { Replayer } from '@rrweb/replay';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
-import { Replayer } from 'rrweb';
 
 export interface ReplayerHandle {
   play: (ms?: number) => void;

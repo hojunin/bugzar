@@ -15,7 +15,7 @@ let injectedEmit: ((e: unknown) => void) | null = null;
 let lastRecordOpts: Record<string, unknown> | null = null;
 let stopSpy: ReturnType<typeof vi.fn>;
 
-vi.mock('rrweb', () => ({
+vi.mock('@rrweb/record', () => ({
   record: (opts: { emit: (e: unknown) => void }) => {
     injectedEmit = opts.emit;
     lastRecordOpts = opts as Record<string, unknown>;

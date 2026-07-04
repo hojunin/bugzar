@@ -18,7 +18,7 @@
     "@bugzar/shared": "workspace:*",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "rrweb": "catalog:"
+    "@rrweb/replay": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1",

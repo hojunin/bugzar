@@ -5,8 +5,8 @@
 
 import type { RrwebEvent, WebVitals } from '@bugzar/shared';
 import { isSafeUrl } from '@bugzar/shared';
+import { Replayer } from '@rrweb/replay';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Replayer } from 'rrweb';
 import { SystemInfoPanel } from '../panels/SystemInfoPanel';
 import type { DesignElement, ReportData, ReportMeta } from '../report/types';
 import { expandScrollContainers } from './expand-scroll-containers';

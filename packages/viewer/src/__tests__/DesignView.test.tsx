@@ -7,7 +7,7 @@ import type { DesignElement, ReportData } from '../report/types';
 // Stub rrweb so visual mode doesn't try to build a real replayer in happy-dom.
 // The stub creates no iframe → the snapshot stays "rendering", and the side list
 // (which is what we assert) renders regardless.
-vi.mock('rrweb', () => ({
+vi.mock('@rrweb/replay', () => ({
   Replayer: vi.fn().mockImplementation(() => ({ pause: vi.fn(), destroy: vi.fn() })),
 }));
 
