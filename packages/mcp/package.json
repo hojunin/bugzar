@@ -48,6 +48,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs",
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
