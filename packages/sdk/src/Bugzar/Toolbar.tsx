@@ -1,15 +1,10 @@
+import { formatClock } from '@bugzar/shared';
 import type { CSSProperties, RefObject } from 'react';
 import { getStrings } from '../i18n';
 import { ResultChip, type ResultState } from './ResultChip';
 
 type Position = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
 type Theme = 'light' | 'dark' | 'auto';
-
-const formatTime = (totalSeconds: number): string => {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-};
 
 /** Pen/edit glyph for the Annotate button. */
 function PenIcon() {
@@ -88,7 +83,7 @@ export function Toolbar({
       {recording ? (
         <button type="button" className="bugzar-pill" onClick={onStop} aria-label={t.stopRecording}>
           <span className="bugzar-dot" />
-          <span className="bugzar-time">{formatTime(elapsed)}</span>
+          <span className="bugzar-time">{formatClock(elapsed)}</span>
           <span className="bugzar-stop-label">{t.stop}</span>
         </button>
       ) : uploading ? (

@@ -1,4 +1,4 @@
-import type { NetworkEntryPayload } from '@bugzar/shared';
+import { formatDurationMs, type NetworkEntryPayload } from '@bugzar/shared';
 import { type ReactNode, useState } from 'react';
 import { formatRequestForAI } from '../report/ai-context';
 import { isFailedRequest } from '../report/diagnostics';
@@ -19,8 +19,6 @@ export interface NetworkPanelProps {
   /** Full report — enables per-request "Copy for AI" on failures (B2). */
   report?: ReportData;
 }
-
-const fmtDur = (ms: number | null) => (ms != null ? `${Math.round(ms)} ms` : '—');
 
 /** Status → colored tag bucket (2xx/3xx/4xx/5xx, plus error/pending). */
 function statusTag(status: number | null, error: string | null): { cls: string; label: string } {
@@ -103,7 +101,7 @@ function Detail({ e, report }: { e: NetworkEntryPayload; report?: ReportData }) 
             </tr>
             <tr>
               <td className="bugzarv-kv-k">Duration</td>
-              <td className="bugzarv-kv-v">{fmtDur(e.durationMs)}</td>
+              <td className="bugzarv-kv-v">{formatDurationMs(e.durationMs)}</td>
             </tr>
             <tr>
               <td className="bugzarv-kv-k">Initiator</td>
@@ -203,7 +201,7 @@ export function NetworkPanel({
                   CORS?
                 </span>
               ) : null}
-              <span className="bugzarv-time">{fmtDur(e.durationMs)}</span>
+              <span className="bugzarv-time">{formatDurationMs(e.durationMs)}</span>
             </button>
             {isOpen ? <Detail e={e} {...(report ? { report } : {})} /> : null}
           </div>

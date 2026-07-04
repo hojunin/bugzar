@@ -1,4 +1,4 @@
-import type { RrwebEvent } from '@bugzar/shared';
+import { formatClock, type RrwebEvent } from '@bugzar/shared';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -38,10 +38,7 @@ interface Pt {
 
 const SPEEDS = [0.5, 1, 1.5, 2, 4] as const;
 
-const fmtClock = (ms: number) => {
-  const s = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+const fmtClock = (ms: number) => formatClock(Math.max(0, Math.round(ms / 1000)));
 
 const fmtMarker = (kind: ErrorMarker['kind'], t: number) =>
   `${kind === 'network' ? 'Network' : 'Console'} issue at ${fmtClock(t)}`;

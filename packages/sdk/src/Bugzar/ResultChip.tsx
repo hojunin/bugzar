@@ -1,7 +1,7 @@
+import { isSafeUrl } from '@bugzar/shared';
 import { useState } from 'react';
 import { getStrings } from '../i18n';
 import { UploadedLink } from '../ReviewDrawer/UploadedLink';
-import { isSafeUrl } from '../safe-url';
 
 /** Post-capture chip shown when there's no Jira drawer: a shareable link the host
  *  returned (Open + Copy), or a confirmation the HTML was downloaded locally (#22). */

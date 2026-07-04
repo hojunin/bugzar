@@ -1,5 +1,5 @@
+import { isSafeUrl } from '@bugzar/shared';
 import { getStrings } from '../i18n';
-import { isSafeUrl } from '../safe-url';
 
 type Mode = 'bug' | 'design';
 

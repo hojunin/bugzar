@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "example-app",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "source ~/.nvm/nvm.sh && nvm use 22.22.2 && cd packages/example-app && corepack pnpm run dev"
+      ],
+      "port": 5274
+    }
+  ]
+}
