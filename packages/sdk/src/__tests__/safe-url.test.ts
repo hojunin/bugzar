@@ -1,5 +1,5 @@
+import { isSafeUrl } from '@bugzar/shared';
 import { describe, expect, it } from 'vitest';
-import { isSafeUrl } from '../safe-url';
 
 // #52 — host onExport / backend issueUrl feed <a href> and window.open. Only
 // http(s) may pass; a javascript:/data: value would execute in the host page.

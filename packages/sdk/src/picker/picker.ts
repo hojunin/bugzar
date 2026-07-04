@@ -1,6 +1,6 @@
+import { isSafeUrl } from '@bugzar/shared';
 import { getStrings, type Strings } from '../i18n';
 import type { DesignAnnotation } from '../public-types';
-import { isSafeUrl } from '../safe-url';
 import { injectStyles } from '../styles';
 import { extractAnnotation } from './meta';
 

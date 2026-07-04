@@ -1,6 +1,6 @@
+import { isSafeUrl } from '@bugzar/shared';
 import { getStrings } from '../i18n';
 import type { PublishResult } from '../public-types';
-import { isSafeUrl } from '../safe-url';
 
 /** Post-publish screen — the real issue link, or the stub "not-real" note. */
 export function PublishedView({
