@@ -172,6 +172,20 @@ const CSS = `
 .bugzar-card-note { flex: 1; min-width: 0; font-size: 13px; }
 .bugzar-ai-error { font-size: 12px; color: var(--bugzar-error); }
 .bugzar-ai-note { font-size: 12px; opacity: 0.75; }
+.bugzar-similar { font-size: 12px; }
+.bugzar-similar-summary { cursor: pointer; opacity: 0.85; user-select: none; }
+.bugzar-similar-list {
+  display: flex; flex-direction: column; gap: 4px;
+  margin: 6px 0 0; padding: 0; list-style: none;
+  max-height: 120px; overflow-y: auto;
+}
+.bugzar-similar-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px; border: 1px solid var(--bugzar-border); border-radius: 6px;
+}
+.bugzar-similar-key { flex: 0 0 auto; font-weight: 700; opacity: 0.8; }
+.bugzar-similar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bugzar-similar-link { flex: 0 0 auto; color: var(--bugzar-primary); text-decoration: none; }
 .bugzar-drawer-actions { display: flex; align-items: center; gap: 8px; }
 .bugzar-spacer { flex: 1; }
 .bugzar-btn {

@@ -12,5 +12,6 @@ export * from './repro-actions';
 export * from './safe-url';
 export * from './sanitize-network-body';
 export * from './serialize-state';
+export * from './similarity-signature';
 export * from './steps-to-playwright';
 export * from './time';

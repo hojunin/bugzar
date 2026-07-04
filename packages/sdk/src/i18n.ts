@@ -70,6 +70,7 @@ export interface Strings {
   aiPolishAria: string;
   aiUnavailable: string;
   aiStubbed: string;
+  similarTickets: string;
   publish: string;
   publishFailed: string;
   close: string;
@@ -138,6 +139,7 @@ const EN: Strings = {
   aiUnavailable: 'Writing with AI is unavailable right now — edit the fields and publish manually.',
   aiStubbed:
     'AI was skipped — this is a basic draft (daily limit reached or AI error). Review before publishing.',
+  similarTickets: 'Similar tickets',
   publish: 'Publish',
   publishFailed: 'Publish failed — try again.',
   close: 'Close',
@@ -207,6 +209,7 @@ const KO: Strings = {
   aiPolishAria: 'AI로 작성',
   aiUnavailable: 'AI 작성을 지금은 쓸 수 없어요 — 직접 입력하고 발행하세요.',
   aiStubbed: 'AI 미적용 — 기본 초안입니다 (한도 소진 또는 AI 오류). 발행 전 검토하세요.',
+  similarTickets: '유사한 티켓',
   publish: '발행',
   publishFailed: '발행 실패 — 다시 시도하세요.',
   close: '닫기',
