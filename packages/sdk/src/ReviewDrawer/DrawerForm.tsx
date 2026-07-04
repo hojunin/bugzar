@@ -5,9 +5,11 @@ import type { DesignAnnotation } from '../public-types';
 import { DesignCards } from './DesignCards';
 import { DrawerHeader } from './DrawerHeader';
 import { EpicCombobox } from './EpicCombobox';
+import { SimilarTickets } from './SimilarTickets';
 import type { AiPolish } from './useAiPolish';
 import type { EpicSearch } from './useEpicSearch';
 import type { Publish } from './usePublish';
+import type { SimilarTicket } from './useSimilarTickets';
 
 type Mode = 'bug' | 'design';
 
@@ -25,6 +27,7 @@ interface DrawerFormProps {
   ai: AiPolish;
   epic: EpicSearch;
   pub: Publish;
+  similarTickets: SimilarTicket[];
   onClose: () => void;
 }
 
@@ -43,6 +46,7 @@ export function DrawerForm({
   ai,
   epic,
   pub,
+  similarTickets,
   onClose,
 }: DrawerFormProps) {
   const t = getStrings();
@@ -96,6 +100,8 @@ export function DrawerForm({
       </label>
 
       <EpicCombobox epic={epic} />
+
+      <SimilarTickets tickets={similarTickets} />
 
       {ai.error && <output className="bugzar-ai-error">{t.aiUnavailable}</output>}
       {ai.stubbed && !ai.error && <output className="bugzar-ai-note">{t.aiStubbed}</output>}

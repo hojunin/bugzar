@@ -54,7 +54,9 @@ export interface SimilaritySignatureInput {
 export function buildSimilaritySignature(input: SimilaritySignatureInput): string {
   const parts: string[] = [];
   if (input.failedRequest) {
-    parts.push(`${input.failedRequest.method.toUpperCase()} ${normalizePath(input.failedRequest.url)}`);
+    parts.push(
+      `${input.failedRequest.method.toUpperCase()} ${normalizePath(input.failedRequest.url)}`,
+    );
   }
   if (input.consoleMessage) parts.push(normalize(input.consoleMessage));
   if (input.topFrame) parts.push(normalize(input.topFrame));

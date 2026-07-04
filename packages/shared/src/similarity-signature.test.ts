@@ -40,8 +40,12 @@ describe('buildSimilaritySignature — convergence (same bug, different volatile
   });
 
   it('converges a long hex hash id even without UUID dashes', () => {
-    const a = buildSimilaritySignature({ consoleMessage: 'failed to save doc 507f191e810c19729de860ea' });
-    const b = buildSimilaritySignature({ consoleMessage: 'failed to save doc 5f8d0d55b54764421b7156c3' });
+    const a = buildSimilaritySignature({
+      consoleMessage: 'failed to save doc 507f191e810c19729de860ea',
+    });
+    const b = buildSimilaritySignature({
+      consoleMessage: 'failed to save doc 5f8d0d55b54764421b7156c3',
+    });
     expect(a).toBe(b);
   });
 });

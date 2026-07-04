@@ -16,10 +16,12 @@
    실패 요청의 `METHOD + pathname`(쿼리 제거).
 2. **텍스트**: 신고 제목.
 
-**질의**: Worker `GET /jira/similar?q=…&project=…` → JQL
-`project = X AND text ~ "<시그니처>" ORDER BY updated DESC` 상위 5건
-(summary·key·status·updated 반환). OAuth 모드는 기존 BFF 쿠키 세션 재사용
-(`jiraFetch` 경로), 서비스 계정 모드는 기존 `/jira/*` 패턴 준용.
+**질의**: `useEpicSearch`/`usePublish`와 동일한 이중 라우트 컨벤션을 따른다 — OAuth 모드는
+`GET /jira/oauth/similar?cloudId=…&project=…&q=…`(`jiraFetch`로 BFF 쿠키 세션 재사용,
+`atlassian.ts`의 `searchSimilarTickets`), 서비스 계정 모드는 `GET /jira/similar?project=…&q=…`
+(직접 fetch). 둘 다 JQL `project = X AND text ~ "<시그니처>" ORDER BY updated DESC` 상위
+N건을 `{tickets: [{key, summary, status, updated, url}]}`로 반환 — `url`은 Worker가
+site 기준으로 완성한 절대 browse URL(클라이언트는 URL을 조립하지 않음).
 
 **UI**: ReviewDrawer 발행 버튼 위에 접이식 "유사한 티켓" 섹션. 발행을 막지 않는다
 (참고 정보) — 클릭 시 새 탭(`isSafeUrl` 가드 경유).
@@ -34,13 +36,30 @@
 
 ## 완료 정의 (DoD)
 
-- [ ] `similarity-signature` 단위 테스트 green — 같은 에러의 변형 입력(다른 ID/타임스탬프)이
-      같은 시그니처로 수렴하는 케이스 3종 포함.
-- [ ] `useSimilarTickets` 훅 테스트 green: 성공(목록 표시) / 실패(섹션 숨김, 발행 흐름 무영향) /
-      Worker 미설정(호출 자체 없음).
-- [ ] 유사 티켓 섹션이 발행을 지연·차단하지 않음 (비동기, 실패 무해) — 테스트로 고정.
-- [ ] Worker `/jira/similar` 배포 + 실기 스모크 (Jira 샌드박스 프로젝트에서 중복 티켓 검출 1회).
-- [ ] 전체 게이트 green.
+- [x] `similarity-signature` 단위 테스트 green (9개) — 같은 에러의 변형 입력(다른 order id,
+      경로의 다른 숫자 id + 쿼리스트링, UUID, 긴 hex 해시)이 같은 시그니처로 수렴하는
+      케이스 4종 포함(계획한 3종보다 1종 더 — hex 해시 케이스 추가).
+- [x] `useSimilarTickets` 훅 테스트 green (6개): 성공(OAuth 목록 표시 + 레거시 라우트) /
+      실패(빈 목록, `use-similar-tickets.test.tsx`) / signature·projectKey 없음(호출 자체 없음) /
+      OAuth 미인증(호출 자체 없음).
+- [x] 유사 티켓 섹션이 발행을 지연·차단하지 않음 — `similar-tickets-ui.test.tsx`: publish 버튼의
+      활성 상태가 `similarTickets` prop과 무관하게 title+epic+phase로만 결정됨을 렌더 테스트로
+      고정(전체 `<Bugzar/>` E2E 마운트 대신 `DrawerForm` 컴포넌트 단위 테스트로 검증 — 더
+      surgical하고 review-drawer.test.tsx의 무거운 fixture에 의존하지 않음).
+- [ ] Worker `/jira/similar`(`/jira/oauth/similar`) 배포 + 실기 스모크 — **이 저장소 범위 밖**
+      (Worker는 별도 저장소, 아래 비고 참조). 엔드포인트 계약만 이 문서에 확정.
+- [x] 전체 게이트 green (`pnpm -r test`/`typecheck`/`check`: shared 167, mcp 17,
+      capture-core 70, viewer 147, sdk 153).
+
+### 실행 메모
+- Phase 3 시그니처 계산은 **런타임 신호만** 사용(첫 콘솔 에러 + 첫 실패 요청) — 계획에 있던
+  "신고 제목"은 드로어 배선에서 뺐다. 제목은 사용자가 타이핑할 때마다 바뀌는 값이라, 이를
+  포함하면 매 키스트로크마다 Jira를 재조회하게 되어 P4의 "경량" 취지에 반한다. 순수 함수
+  `buildSimilaritySignature`는 `title` 파라미터를 계속 지원하므로, 향후 다른 호출자(Worker
+  자체 dedup 등)는 그대로 쓸 수 있다.
+- `SimilarTickets` UI는 `<details>` 네이티브 접기/펼치기 요소 사용 — 별도 상태나 토글 로직 불필요.
+- `t.jiraOpenInJira` i18n 문자열(기존에 선언만 되고 실사용처가 없던 죽은 문자열)을 "Jira에서
+  열기" 버튼 라벨로 재사용 — 의미가 정확히 일치해 새 문자열 추가 대신 재사용.
 
 ## 비고
 
