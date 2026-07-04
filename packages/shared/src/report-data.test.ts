@@ -64,6 +64,35 @@ describe('extractReportData — behavioral contract (P1 implement pass)', () => 
     await expect(extractReportData(html)).resolves.toBeNull();
   });
 
+  it('truncated gzip payload resolves to null WITHOUT an orphaned unhandled rejection', async () => {
+    // A real gzip stream cut mid-way — DecompressionStream rejects on both the
+    // write/close side and the read side. Both must be observed (see gunzip's
+    // Promise.all) or Node's unhandledRejection kills a long-lived host process
+    // (e.g. @bugzar/mcp's stdio server) even though this function itself
+    // resolves correctly.
+    const cs = new CompressionStream('gzip');
+    const writer = cs.writable.getWriter();
+    void writer.write(new TextEncoder().encode(JSON.stringify({ meta: 'x'.repeat(500) })));
+    void writer.close();
+    const full = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+    const truncated = full.slice(0, Math.floor(full.length / 2));
+    let bin = '';
+    for (const b of truncated) bin += String.fromCharCode(b);
+    const html = `<script type="application/json" id="bugzar-data" data-encoding="gzip">${btoa(bin)}</script>`;
+
+    const unhandled: unknown[] = [];
+    const onUnhandledRejection = (err: unknown) => unhandled.push(err);
+    process.on('unhandledRejection', onUnhandledRejection);
+    try {
+      await expect(extractReportData(html)).resolves.toBeNull();
+      // Let any orphaned rejection surface before asserting on it.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandledRejection);
+    }
+  });
+
   it('returns null for a valid-base64 block whose payload is not valid JSON', async () => {
     const notJson = Buffer.from('not json at all').toString('base64');
     const html = `<script type="application/json" id="bugzar-data" data-encoding="identity">${notJson}</script>`;

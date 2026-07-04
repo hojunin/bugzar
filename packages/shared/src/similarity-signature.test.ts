@@ -81,4 +81,23 @@ describe('buildSimilaritySignature — composition and edge cases', () => {
     const out = buildSimilaritySignature({ title: 'Checkout CRASHES on Submit' });
     expect(out).toBe('checkout crashes on submit');
   });
+
+  it('a long failedRequest + consoleMessage cannot swallow topFrame and title entirely', () => {
+    // Two DIFFERENT bugs must not converge to the same truncated signature just
+    // because they share a long endpoint + generic message — topFrame/title are
+    // exactly what disambiguates them, so each part gets its own budget rather
+    // than the whole 128-char cap being spent by whichever part comes first.
+    const out = buildSimilaritySignature({
+      failedRequest: {
+        method: 'POST',
+        url: '/api/v2/orders/12345/items/summary/detail/extra/long/path',
+      },
+      consoleMessage:
+        'Cannot read properties of undefined (reading items) at renderOrderSummaryDetail',
+      topFrame: 'at OrderSummaryUniqueMarkerA (foo.js:1:1)',
+      title: 'UniqueTitleMarkerA',
+    });
+    expect(out).toContain('ordersummaryuniquemarkera');
+    expect(out).toContain('uniquetitlemarkera');
+  });
 });

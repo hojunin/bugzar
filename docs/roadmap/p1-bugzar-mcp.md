@@ -92,6 +92,11 @@ README에 `claude mcp add bugzar -- npx -y @bugzar/mcp` 설치법, Cursor/Claude
       `StdioClientTransport`(InMemoryTransport 아님 — 실제 stdio)로 접속, `tools/list` →
       `open_report` → `get_repro_steps` → `get_ai_context`를 순서대로 호출해 전부 정상 응답
       확인. Claude Code 자체는 이 프로토콜을 표준 구현하므로 실사용과 동일한 신뢰도로 간주.
+      **재현**: `packages/mcp/scripts/smoke.mjs`로 커밋됨 —
+      `pnpm --filter @bugzar/mcp build && pnpm --filter @bugzar/mcp smoke`.
+      (최초 검증은 스크래치 스크립트로 수행하고 저장소에 남기지 않아, 리뷰에서 "문서 주장이
+      저장소만으로는 재현 불가능"하다는 지적을 받았다 — 이후 동일 내용을 정식 스크립트로
+      커밋해 재현 가능하게 만들었다.)
 - [x] 전체 게이트 green (`pnpm -r test`/`typecheck`/`check` 전부 exit 0).
 - [ ] npm에 `@bugzar/mcp` 배포. **의도적으로 보류** — 공개 npm publish는 사용자가 명시적으로
       요청할 외부-가시적 행동이라 임의로 실행하지 않음. `pnpm --filter @bugzar/mcp build` +

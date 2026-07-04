@@ -47,7 +47,9 @@ viewer에 "Copy as Test" 버튼으로 노출한다. 목표 수준은 **완성 �
 
 ## 완료 정의 (DoD)
 
-- [x] `steps-to-playwright.test.ts` todo 0, 전부 green (16개, per-action codegen 10개 포함).
+- [x] `steps-to-playwright.test.ts` todo 0, 전부 green (17개 — template frame 5개 +
+      per-action codegen 12개; 리뷰에서 최초 기록한 "16개/10개"가 실제 개수(당시 16/11)와
+      달랐던 걸 지적받아 정정, 이후 escape 회귀 테스트 1개 추가로 현재 17/12).
 - [x] **문법 유효성**: 대표 입력 3종(클릭만 / 타이핑+따옴표+개행 / 실패 요청 포함)의 생성
       결과가 `ts.transpileModule({reportDiagnostics:true})`로 diagnostics 0 확인
       (`typescript`를 shared의 devDependency로 명시 추가 — 이전엔 루트에만 있어 개별
@@ -60,8 +62,8 @@ viewer에 "Copy as Test" 버튼으로 노출한다. 목표 수준은 **완성 �
       캡처된 클릭 액션 + `meta.url` + 첫 실패 요청(POST /api/checkout → 500)이 포함된
       Playwright 코드가 클립보드에 복사됨을 확인. 인터랙션이 없는 리포트는 Steps 탭 자체가
       없음(버튼도 자동으로 사라짐)도 별도 테스트로 고정.
-- [x] 전체 게이트 green (`pnpm -r test`/`typecheck`/`check` 전부 exit 0: shared 158,
-      mcp 17, capture-core 70, viewer 147, sdk 144).
+- [x] 전체 게이트 green (`pnpm -r test`/`typecheck`/`check` 전부 exit 0: shared 170,
+      mcp 23, capture-core 70, viewer 147, sdk 153 — 리뷰 발견사항 수정 반영 후 최신 수치).
 
 ### 실행 메모
 - 로케이터 텍스트 길이 상한은 40자로 결정 (repro-actions.ts의 `type` 값 슬라이스 40자

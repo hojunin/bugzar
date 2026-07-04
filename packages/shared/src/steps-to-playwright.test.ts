@@ -155,6 +155,16 @@ describe('stepsToPlaywright — per-action codegen', () => {
     expect(out).toContain(`await page.waitForResponse((res) => res.url().includes('/api/flaky'));`);
   });
 
+  it('escapes a newline in the failedRequest hint comment so it stays on one commented line', () => {
+    const out = stepsToPlaywright([], {
+      failedRequest: { method: 'POST', url: '/api/checkout\nconsole.log(1)', status: 500 },
+    });
+    const hintLine = out.split('\n').find((l) => l.includes('TODO: assert the failure'));
+    expect(hintLine).toBeDefined();
+    expect(hintLine).toContain('\\n'); // literal backslash-n, not a real newline
+    expect(hintLine?.trim().startsWith('//')).toBe(true);
+  });
+
   it('generated output for click/type/failed-request fixtures parses as TypeScript (0 diagnostics)', () => {
     const fixtures: [ReproAction[], StepsToPlaywrightOptions?][] = [
       [[CLICK]],
@@ -170,6 +180,7 @@ describe('stepsToPlaywright — per-action codegen', () => {
         ],
       ],
       [[], { failedRequest: { method: 'POST', url: '/x', status: 500 } }],
+      [[], { failedRequest: { method: 'POST', url: '/x\nconsole.log(1)', status: 500 } }],
     ];
 
     for (const [actions, opts] of fixtures) {
