@@ -1,6 +1,5 @@
 'use client';
 
-import { buildSimilaritySignature, isFailedRequest } from '@bugzar/shared';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { getStrings } from '../i18n';
 import { useAtlassianAuth } from '../oauth/use-atlassian-auth';
@@ -13,7 +12,6 @@ import { UploadedLink } from './UploadedLink';
 import { useAiPolish } from './useAiPolish';
 import { useEpicSearch } from './useEpicSearch';
 import { usePublish } from './usePublish';
-import { useSimilarTickets } from './useSimilarTickets';
 
 type Mode = 'bug' | 'design';
 
@@ -105,31 +103,6 @@ export function ReviewDrawer({
     onPublished,
   });
 
-  // P4 — reference-only similar-ticket lookup, derived from the CAPTURED runtime
-  // signals (not the live title, so it doesn't refire per keystroke). Design mode
-  // has no console/network to key off, so it's skipped entirely.
-  const signature = useMemo(() => {
-    if (mode !== 'bug' || !bundle) return '';
-    const firstError = bundle.console.find((c) => c.level === 'error');
-    const firstFailed = bundle.network.find(isFailedRequest);
-    const topFrame = firstError?.stack?.split('\n')[1]?.trim();
-    return buildSimilaritySignature({
-      ...(firstError ? { consoleMessage: firstError.args.join(' ') } : {}),
-      ...(topFrame ? { topFrame } : {}),
-      ...(firstFailed
-        ? { failedRequest: { method: firstFailed.method, url: firstFailed.url } }
-        : {}),
-    });
-  }, [mode, bundle]);
-  const similar = useSimilarTickets({
-    oauth,
-    base,
-    headers,
-    authState,
-    projectKey: epic.key.split('-')[0] ?? '',
-    signature,
-  });
-
   // Escape closes (Cancel) from any screen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -176,7 +149,6 @@ export function ReviewDrawer({
             ai={ai}
             epic={epic}
             pub={pub}
-            similarTickets={similar.tickets}
             onClose={onClose}
           />
         )}

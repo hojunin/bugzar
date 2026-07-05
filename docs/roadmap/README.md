@@ -8,7 +8,7 @@
 | 1 | P3 — rrweb 2.x 마이그레이션 + 번들 다이어트 | [p3-rrweb-2x-migration.md](./p3-rrweb-2x-migration.md) | ✅ 완료 |
 | 2 | P1 — `@bugzar/mcp` 로컬-퍼스트 MCP 서버 | [p1-bugzar-mcp.md](./p1-bugzar-mcp.md) | ✅ 완료 (npm publish만 보류) |
 | 3 | P2 — Copy as Test (세션 → Playwright 템플릿) | [p2-copy-as-test.md](./p2-copy-as-test.md) | ✅ 완료 |
-| 4 | P4 — 유사 티켓 탐지 (Jira 검색 dedup) | [p4-similar-ticket-dedup.md](./p4-similar-ticket-dedup.md) | ✅ 완료 (Worker 배포는 별도 저장소 범위) |
+| 4 | P4 — 유사 티켓 탐지 (Jira 검색 dedup) | [p4-similar-ticket-dedup.md](./p4-similar-ticket-dedup.md) | ❌ 제거됨 — Worker 미배포로 프로덕션에서 죽은 기능이라 코드 정리. Worker 배포 후 재구현 권장 |
 | 5 | P5 — 리포트 품질 게이트 + 재현 보강 루프 | [p5-quality-gate-loop.md](./p5-quality-gate-loop.md) | 📋 상세 설계 완료 · 코드는 파일럿 데이터 확보 전까지 보류 |
 
 ## 진행 규칙 (모든 항목 공통)
