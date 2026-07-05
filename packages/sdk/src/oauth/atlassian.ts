@@ -249,34 +249,6 @@ export const searchEpics = async (
   return epics ?? [];
 };
 
-export interface SimilarTicket {
-  key: string;
-  summary: string;
-  status: string;
-  updated: string;
-  /** Full browse URL — built server-side, so callers never construct it. */
-  url: string;
-}
-
-/**
- * Existing Jira tickets whose text looks like `signature` (P4 — a normalized
- * runtime-signal string from `@bugzar/shared`'s `buildSimilaritySignature`).
- * Reference only: never blocks or gates publishing. Any failure surfaces as an
- * empty list (see `useSimilarTickets`), not a thrown error to the drawer.
- */
-export const searchSimilarTickets = async (
-  target: WorkerTarget,
-  cloudId: string,
-  projectKey: string,
-  signature: string,
-): Promise<SimilarTicket[]> => {
-  const qs = new URLSearchParams({ cloudId, project: projectKey, q: signature });
-  const res = await jiraFetch(target, `/jira/oauth/similar?${qs}`);
-  if (!res.ok) throw new Error(`similar ${res.status}`);
-  const { tickets } = (await res.json()) as { tickets: SimilarTicket[] };
-  return tickets ?? [];
-};
-
 export interface PublishInput {
   cloudId: string;
   siteUrl: string;
