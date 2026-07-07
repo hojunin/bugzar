@@ -10,11 +10,13 @@ A QA recorder you can drop into any React app.
 
 | Recording mode (bug report) | Design mode (feedback pick) |
 |---|---|
-| <video src="https://github.com/user-attachments/assets/f71323d3-b365-4de3-95eb-b77e586c238e"/> | <video src="https://github.com/user-attachments/assets/7825a630-56b8-4612-a0cb-e8379f3f7cfc"/>|
+| <video src="https://github.com/user-attachments/assets/e43532b8-fc36-4233-8698-7ddf5f65d13b"/> | <video src="https://github.com/user-attachments/assets/2b8ffb76-4811-4706-a063-a5849e3498dd"/>|
 
 ## Install
 
 ```bash
+#React project에서 sdk를 설치한다.
+
 npm install @bugzar/sdk
 ```
 
