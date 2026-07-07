@@ -33,4 +33,4 @@ edge cases the selector heuristic does.
 ## Upstream update procedure
 
 See `docs/superpowers/specs/2026-05-22-bugzar-phase-2.md` §5.8 (Vendor
-갱신 정책). Manual diff + reapply — no auto-sync.
+update policy). Manual diff + reapply — no auto-sync.
