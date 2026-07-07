@@ -12,23 +12,23 @@ React 앱에 간단히 임베딩 가능한 QA recorder.
 |---|---|
 | <video src="https://github.com/user-attachments/assets/e43532b8-fc36-4233-8698-7ddf5f65d13b"/> | <video src="https://github.com/user-attachments/assets/2b8ffb76-4811-4706-a063-a5849e3498dd"/>|
 
-## 설치
+## 사용방법
 
 ```bash
+#React project에서 sdk를 설치한다.
+
 npm install @bugzar/sdk
 ```
 
 **A. 로컬 파일로 저장**
 
-프롭 없이 그냥 마운트하면 된다. 녹화/디자인 픽이 끝나면 self-contained 리플레이 HTML 이 바로 파일로 다운로드되고(더블클릭하면 오프라인에서 열린다) 툴바에 결과 칩이 뜬다.
+녹화/디자인 픽이 끝나면 self-contained 리플레이 HTML 이 바로 파일로 다운로드되고(더블클릭하면 오프라인에서 열린다) 툴바에 결과 칩이 뜬다.
 
 ```tsx
 import { Bugzar } from "@bugzar/sdk";
 
 <Bugzar />;
 ```
-
-> 이 자동 다운로드는 번들된 `downloadReplay` 를 폴백으로 쓴 것이다. 커스텀 `onExport` 안에서 같은 다운로드를 재사용하고 싶을 때만 `downloadReplay` 를 직접 import 한다 (`import { Bugzar, downloadReplay } from "@bugzar/sdk"`).
 
 **B. 정적 호스트에 올려 URL 로 공유** — 같은 blob 을 본인 스토리지(S3 · R2 · GitHub Pages …)에 올리고 public URL 을 반환하면, 그 URL 이 곧 공유용 리플레이 링크다.
 
